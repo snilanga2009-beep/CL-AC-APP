@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cls_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cls_user
+      POSTGRES_PASSWORD: cls_password
+      POSTGRES_DB: cls_scheduling
+      TZ: Asia/Colombo
+      PGTZ: Asia/Colombo
+    ports:
+      - "5439:5432"
+    volumes:
+      - cls_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cls_user -d cls_scheduling"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cls_web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://cls_user:cls_password@postgres:5432/cls_scheduling
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      APP_TIMEZONE: Asia/Colombo
+      TZ: Asia/Colombo
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production-32-byte-random-session-key-2026}
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:-change-me-in-production-32-byte-random-otp-hmac-key-2026}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-change-me-in-production-32-byte-mfa-encryption-key-2026}
+      RECURRING_WINDOW_DAYS: ${RECURRING_WINDOW_DAYS:-90}
+      SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+      TEXTLK_API_URL: ${TEXTLK_API_URL:-https://app.text.lk/api/v3/sms/send}
+      TEXTLK_API_TOKEN: ${TEXTLK_API_TOKEN:-}
+      TEXTLK_SENDER_ID: ${TEXTLK_SENDER_ID:-CLSService}
+    ports:
+      - "3000:3000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cls_worker
+    restart: unless-stopped
+    command: ["npx", "tsx", "src/worker/run.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://cls_user:cls_password@postgres:5432/cls_scheduling
+      APP_TIMEZONE: Asia/Colombo
+      TZ: Asia/Colombo
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:-change-me-in-production-32-byte-random-otp-hmac-key-2026}
+      RECURRING_WINDOW_DAYS: ${RECURRING_WINDOW_DAYS:-90}
+      WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-2500}
+      SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+      TEXTLK_API_URL: ${TEXTLK_API_URL:-https://app.text.lk/api/v3/sms/send}
+      TEXTLK_API_TOKEN: ${TEXTLK_API_TOKEN:-}
+      TEXTLK_SENDER_ID: ${TEXTLK_SENDER_ID:-CLSService}
+
+volumes:
+  cls_pgdata:
