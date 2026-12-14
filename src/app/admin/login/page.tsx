@@ -14,11 +14,13 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
+import { useBranding } from "@/hooks/useBranding";
 
 type LoginMode = "CREDENTIALS" | "MFA" | "FORGOT_REQUEST" | "FORGOT_VERIFY";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { branding } = useBranding();
   const [step, setStep] = useState<LoginMode>("CREDENTIALS");
   const [email, setEmail] = useState("admin@ceylonspark.lk");
   const [password, setPassword] = useState("Admin@2026!");
@@ -194,20 +196,50 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div
+      className="relative flex min-h-screen flex-col lg:flex-row"
+      style={
+        branding.adminLoginBgUrl
+          ? {
+              backgroundImage: `url(${branding.adminLoginBgUrl})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }
+          : undefined
+      }
+    >
+      {branding.adminLoginBgUrl && (
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]" />
+      )}
       {/* Vibrant Brand Panel */}
-      <div className="flex flex-col justify-between bg-gradient-to-br from-indigo-900 via-violet-900 to-teal-900 p-8 text-white lg:w-5/12 lg:p-12">
+      <div
+        className={`relative z-10 flex flex-col justify-between p-8 text-white lg:w-5/12 lg:p-12 ${
+          branding.adminLoginBgUrl
+            ? "bg-gradient-to-br from-indigo-950/80 via-slate-900/75 to-teal-950/80 backdrop-blur-md"
+            : "bg-gradient-to-br from-indigo-900 via-violet-900 to-teal-900"
+        }`}
+      >
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-400 to-cyan-400 text-slate-950 shadow-lg">
-              <Sparkles className="h-6 w-6" />
-            </div>
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.logoUrl}
+                alt={branding.businessName}
+                className="h-12 w-12 rounded-2xl border border-white/25 bg-white/15 object-contain p-1 shadow-lg"
+              />
+            ) : (
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-400 to-cyan-400 text-slate-950 shadow-lg">
+                <Sparkles className="h-6 w-6" />
+              </div>
+            )}
             <div>
               <span className="text-lg font-extrabold tracking-tight">
-                Ceylon Spark &amp; Cool
+                {branding.businessName}
               </span>
               <span className="block text-xs text-cyan-200">
-                Office Operations · Asia/Colombo
+                {branding.appName} · Office Operations · Asia/Colombo
               </span>
             </div>
           </Link>
@@ -216,8 +248,7 @@ export default function AdminLoginPage() {
             Unified Cleaning &amp; AC Dispatch Control Center
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-indigo-100/85">
-            Fast password sign-in for Admins and Dispatchers, with Text.lk SMS
-            OTP password recovery and configurable Text.lk gateway settings.
+            {branding.tagline}
           </p>
         </div>
 
@@ -266,8 +297,18 @@ export default function AdminLoginPage() {
       </div>
 
       {/* Login / Forgot Password Form Panel */}
-      <div className="flex flex-1 items-center justify-center bg-slate-50 p-6 lg:p-12">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+      <div
+        className={`relative z-10 flex flex-1 items-center justify-center p-6 lg:p-12 ${
+          branding.adminLoginBgUrl ? "bg-transparent" : "bg-slate-50"
+        }`}
+      >
+        <div
+          className={`w-full max-w-md rounded-3xl border p-8 shadow-2xl ${
+            branding.adminLoginBgUrl
+              ? "border-white/30 bg-white/95 backdrop-blur-md"
+              : "border-slate-200 bg-white"
+          }`}
+        >
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
               {step === "CREDENTIALS" ? (

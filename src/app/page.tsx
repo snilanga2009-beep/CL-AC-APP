@@ -8,28 +8,42 @@ import {
   Smartphone,
   Sparkles,
 } from "lucide-react";
+import { getBrandingSettings } from "@/lib/settings";
 
-export default function LandingPortalPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LandingPortalPage() {
+  const branding = await getBrandingSettings();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 text-white">
       <div className="mx-auto max-w-6xl px-6 py-14">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-400 via-cyan-400 to-indigo-500 shadow-lg shadow-cyan-500/30">
-              <Sparkles className="h-6 w-6 text-slate-950" />
-            </div>
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.logoUrl}
+                alt={branding.businessName}
+                className="h-12 w-12 rounded-2xl border border-white/20 bg-white/10 object-contain p-1 shadow-lg shadow-cyan-500/20"
+              />
+            ) : (
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-400 via-cyan-400 to-indigo-500 shadow-lg shadow-cyan-500/30">
+                <Sparkles className="h-6 w-6 text-slate-950" />
+              </div>
+            )}
             <div>
               <h1 className="text-xl font-bold tracking-tight">
-                Ceylon Spark &amp; Cool
+                {branding.businessName}
               </h1>
               <p className="text-xs text-cyan-200/80">
-                Cleaning &amp; AC Operations Platform · Asia/Colombo (UTC+05:30)
+                {branding.tagline}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            Live SSE + PostgreSQL 17 Engine Ready
+            {branding.appName} · Live SSE + PostgreSQL Engine Ready
           </span>
         </div>
 

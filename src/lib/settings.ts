@@ -4,6 +4,175 @@ import { query } from "./db";
 import { getEnv } from "./env";
 import { AuthenticatedUser } from "./types";
 
+export interface SystemBrandingSettings {
+  businessName: string;
+  appName: string;
+  tagline: string;
+  logoUrl: string | null;
+  adminLoginBgUrl: string | null;
+  businessPhone: string;
+  businessEmail: string;
+  businessAddress: string;
+  invoiceCurrency: string;
+  updatedAtIso: string | null;
+}
+
+export const DEFAULT_BRANDING: SystemBrandingSettings = {
+  businessName: "Ceylon Spark & Cool",
+  appName: "CLS Field",
+  tagline: "Cleaning & AC Operations Platform · Asia/Colombo (UTC+05:30)",
+  logoUrl: null,
+  adminLoginBgUrl: null,
+  businessPhone: "+94 11 234 5678",
+  businessEmail: "billing@ceylonspark.lk",
+  businessAddress: "Colombo, Sri Lanka",
+  invoiceCurrency: "LKR",
+  updatedAtIso: null,
+};
+
+export async function getBrandingSettings(): Promise<SystemBrandingSettings> {
+  try {
+    const res = await query<{
+      business_name: string | null;
+      app_name: string | null;
+      tagline: string | null;
+      logo_url: string | null;
+      admin_login_bg_url: string | null;
+      business_phone: string | null;
+      business_email: string | null;
+      business_address: string | null;
+      invoice_currency: string | null;
+      updated_at: Date | null;
+    }>(
+      `SELECT business_name, app_name, tagline, logo_url, admin_login_bg_url,
+              business_phone, business_email, business_address, invoice_currency, updated_at
+         FROM system_settings
+        WHERE id = 1`
+    );
+
+    if ((res.rowCount ?? 0) > 0) {
+      const row = res.rows[0];
+      return {
+        businessName: row.business_name?.trim() || DEFAULT_BRANDING.businessName,
+        appName: row.app_name?.trim() || DEFAULT_BRANDING.appName,
+        tagline: row.tagline?.trim() || DEFAULT_BRANDING.tagline,
+        logoUrl: row.logo_url?.trim() || null,
+        adminLoginBgUrl: row.admin_login_bg_url?.trim() || null,
+        businessPhone: row.business_phone?.trim() || DEFAULT_BRANDING.businessPhone,
+        businessEmail: row.business_email?.trim() || DEFAULT_BRANDING.businessEmail,
+        businessAddress: row.business_address?.trim() || DEFAULT_BRANDING.businessAddress,
+        invoiceCurrency: row.invoice_currency?.trim() || DEFAULT_BRANDING.invoiceCurrency,
+        updatedAtIso: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+      };
+    }
+  } catch {
+    // Graceful fallback during early boot / before migration 007
+  }
+  return { ...DEFAULT_BRANDING };
+}
+
+export async function updateBrandingSettings(
+  input: {
+    businessName?: string;
+    appName?: string;
+    tagline?: string;
+    logoUrl?: string | null;
+    adminLoginBgUrl?: string | null;
+    businessPhone?: string;
+    businessEmail?: string;
+    businessAddress?: string;
+    invoiceCurrency?: string;
+  },
+  actor: AuthenticatedUser
+): Promise<SystemBrandingSettings> {
+  const cur = await getBrandingSettings();
+
+  const nextBusinessName =
+    input.businessName !== undefined
+      ? input.businessName.trim() || DEFAULT_BRANDING.businessName
+      : cur.businessName;
+  const nextAppName =
+    input.appName !== undefined
+      ? input.appName.trim() || DEFAULT_BRANDING.appName
+      : cur.appName;
+  const nextTagline =
+    input.tagline !== undefined
+      ? input.tagline.trim() || DEFAULT_BRANDING.tagline
+      : cur.tagline;
+  const nextLogoUrl =
+    input.logoUrl !== undefined
+      ? input.logoUrl?.trim() || null
+      : cur.logoUrl;
+  const nextAdminLoginBgUrl =
+    input.adminLoginBgUrl !== undefined
+      ? input.adminLoginBgUrl?.trim() || null
+      : cur.adminLoginBgUrl;
+  const nextBusinessPhone =
+    input.businessPhone !== undefined
+      ? input.businessPhone.trim() || DEFAULT_BRANDING.businessPhone
+      : cur.businessPhone;
+  const nextBusinessEmail =
+    input.businessEmail !== undefined
+      ? input.businessEmail.trim() || DEFAULT_BRANDING.businessEmail
+      : cur.businessEmail;
+  const nextBusinessAddress =
+    input.businessAddress !== undefined
+      ? input.businessAddress.trim() || DEFAULT_BRANDING.businessAddress
+      : cur.businessAddress;
+  const nextInvoiceCurrency =
+    input.invoiceCurrency !== undefined
+      ? input.invoiceCurrency.trim().toUpperCase() || DEFAULT_BRANDING.invoiceCurrency
+      : cur.invoiceCurrency;
+
+  await query(
+    `INSERT INTO system_settings (
+       id, business_name, app_name, tagline, logo_url, admin_login_bg_url,
+       business_phone, business_email, business_address, invoice_currency,
+       updated_by, updated_at
+     ) VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+     ON CONFLICT (id) DO UPDATE
+       SET business_name = EXCLUDED.business_name,
+           app_name = EXCLUDED.app_name,
+           tagline = EXCLUDED.tagline,
+           logo_url = EXCLUDED.logo_url,
+           admin_login_bg_url = EXCLUDED.admin_login_bg_url,
+           business_phone = EXCLUDED.business_phone,
+           business_email = EXCLUDED.business_email,
+           business_address = EXCLUDED.business_address,
+           invoice_currency = EXCLUDED.invoice_currency,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = NOW()`,
+    [
+      nextBusinessName,
+      nextAppName,
+      nextTagline,
+      nextLogoUrl,
+      nextAdminLoginBgUrl,
+      nextBusinessPhone,
+      nextBusinessEmail,
+      nextBusinessAddress,
+      nextInvoiceCurrency,
+      actor.id,
+    ]
+  );
+
+  await recordAuditLog(null, {
+    actor,
+    entityType: "SYSTEM_SETTINGS",
+    entityId: "1",
+    action: "BRANDING_SETTINGS_UPDATED",
+    metadata: {
+      businessName: nextBusinessName,
+      appName: nextAppName,
+      hasLogo: Boolean(nextLogoUrl),
+      hasAdminLoginBg: Boolean(nextAdminLoginBgUrl),
+      invoiceCurrency: nextInvoiceCurrency,
+    },
+  });
+
+  return getBrandingSettings();
+}
+
 export interface SystemSmsSettingsView {
   smsProvider: "mock" | "textlk";
   textlkApiUrl: string;

@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarDays,
   Clock,
+  FileCheck2,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { AuthenticatedUser } from "@/lib/types";
 import { ConnectionMode } from "@/hooks/useLiveEvents";
+import { useBranding } from "@/hooks/useBranding";
 
 interface AdminShellProps {
   children: (ctx: { user: AuthenticatedUser }) => React.ReactNode;
@@ -85,6 +87,13 @@ const NAV_ITEMS = [
     accent: "from-pink-500 to-rose-500",
   },
   {
+    href: "/admin/completed-jobs",
+    label: "Completed Jobs & Invoices",
+    icon: FileCheck2,
+    roles: ["ADMIN", "DISPATCHER"],
+    accent: "from-emerald-500 to-cyan-600",
+  },
+  {
     href: "/admin/reports",
     label: "Reports & Audit",
     icon: BarChart3,
@@ -93,7 +102,7 @@ const NAV_ITEMS = [
   },
   {
     href: "/admin/settings",
-    label: "SMS & Security",
+    label: "System Settings",
     icon: Settings,
     roles: ["ADMIN", "DISPATCHER"],
     accent: "from-indigo-500 to-violet-600",
@@ -144,6 +153,7 @@ export function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { branding } = useBranding();
   const [user, setUser] = useState<AuthenticatedUser | null>(() =>
     readCachedOfficeUser()
   );
@@ -238,16 +248,25 @@ export function AdminShell({
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
-          <Link href="/admin" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-400 via-cyan-400 to-indigo-500 text-slate-950 shadow-md">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="block text-sm font-extrabold tracking-tight">
-                Ceylon Spark &amp; Cool
+          <Link href="/admin" className="flex items-center gap-3 min-w-0">
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.logoUrl}
+                alt={branding.businessName}
+                className="h-10 w-10 shrink-0 rounded-xl border border-white/20 bg-white/10 object-contain p-1 shadow-md"
+              />
+            ) : (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-400 via-cyan-400 to-indigo-500 text-slate-950 shadow-md">
+                <Sparkles className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-extrabold tracking-tight">
+                {branding.businessName}
               </span>
-              <span className="block text-[11px] text-cyan-300">
-                Asia/Colombo Dispatch
+              <span className="block truncate text-[11px] text-cyan-300">
+                {branding.appName} · Asia/Colombo
               </span>
             </div>
           </Link>

@@ -14,6 +14,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
+import { BackupRestoreCard } from "@/components/admin/BackupRestoreCard";
 import { useServiceTypes } from "@/hooks/useServiceTypes";
 import { JobType } from "@/lib/types";
 
@@ -202,8 +204,8 @@ export default function AdminSettingsPage() {
 
   return (
     <AdminShell
-      title="SMS Gateway & Account Security"
-      subtitle="Configure Text.lk Bearer-token SMS API, Office MFA removal, and Password Change"
+      title="System Settings, Branding, Backup & Security"
+      subtitle="Manage Business Name, Logo, Admin Login Background, Database Backup & Restore, SMS Gateway, and Service Types"
     >
       {({ user }) => (
         <div className="space-y-6">
@@ -218,6 +220,13 @@ export default function AdminSettingsPage() {
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{notice.text}</span>
             </div>
+          )}
+
+          {user.role === "ADMIN" && (
+            <>
+              <BrandingSettingsCard onNotice={setNotice} />
+              <BackupRestoreCard onNotice={setNotice} />
+            </>
           )}
 
           <div className="grid gap-6 xl:grid-cols-2">

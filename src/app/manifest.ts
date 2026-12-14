@@ -1,11 +1,14 @@
 import type { MetadataRoute } from "next";
+import { getBrandingSettings } from "@/lib/settings";
 
-export default function manifest(): MetadataRoute.Manifest {
+export const dynamic = "force-dynamic";
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const branding = await getBrandingSettings();
   return {
-    name: "Ceylon Spark & Cool Field Crew",
-    short_name: "CLS Field",
-    description:
-      "Installable Field-Worker PWA for Cleaning & AC Service Staff (Asia/Colombo)",
+    name: `${branding.businessName} — ${branding.appName}`,
+    short_name: branding.appName,
+    description: branding.tagline,
     start_url: "/app",
     scope: "/",
     display: "standalone",
